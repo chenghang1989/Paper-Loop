@@ -1,0 +1,9 @@
+{
+  "name": "paper-loop",
+  "version": "4.0.0",
+  "description": "Lean academic research workflow for economics and finance: idea formation, literature check, data pipeline, drafting with parallel four-reviewer multi-agent review (two generalists + econometrics specialist + theory specialist), and referee report assistance.",
+  "author": {
+    "name": "Chenghang"
+  },
+  "keywords": ["academic-writing", "economics", "finance", "paper-loop", "latex", "multi-agent-review"]
+}

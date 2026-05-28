@@ -1,0 +1,20 @@
+{
+  "name": "paper-loop-local",
+  "description": "Local marketplace for paper-loop plugin",
+  "owner": {
+    "name": "Chenghang"
+  },
+  "plugins": [
+    {
+      "name": "paper-loop",
+      "description": "Lean academic research workflow for economics and finance: idea formation, literature check, project planning, model derivation, drafting, four-reviewer multi-agent review (generalists + econometrics + theory specialists), scoring, and PDF compilation.",
+      "version": "4.0.0",
+      "source": "./",
+      "author": {
+        "name": "Chenghang"
+      },
+      "category": "productivity",
+      "keywords": ["academic-writing", "economics", "finance", "literature-review", "paper-loop", "latex", "multi-agent-review"]
+    }
+  ]
+}
