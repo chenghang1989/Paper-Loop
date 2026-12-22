@@ -8,14 +8,6 @@ Thumbs.db
 .mcp.json
 .orphaned_at
 
-# Build scratch space
-dist/.build/
-dist/paper-loop-codex-macos/
-
-# Diagnostic run outputs
-diagnostics/runs/
-diagnostics/mainCN.extracted.txt
-
 # Python cache
 __pycache__/
 *.py[cod]
