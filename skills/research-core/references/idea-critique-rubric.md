@@ -1,8 +1,8 @@
 # Idea Critique Rubric
 
-Used by the Codex expert critique step in `/idea-formation`. For each
-candidate idea, Codex must produce one rubric block. The rubric is anchored:
-each score has an explicit description so Codex (and the user) can calibrate
+Used by the `idea-critic` agent in `/idea-formation`. For each
+candidate idea, the critic must produce one rubric block. The rubric is anchored:
+each score has an explicit description so the critic (and the user) can calibrate
 across ideas instead of returning ambient mid-range scores.
 
 The goal of this step is not to be polite. The goal is to kill ideas that
@@ -105,19 +105,19 @@ Be adversarial. Look for, at minimum:
 - **Outcome already saturated**: the dependent variable has been studied
   with every plausible regressor; marginal R² is exhausted.
 
-Empty Red Flags is itself a yellow flag — Codex must list at least 2
+Empty Red Flags is itself a yellow flag — the critic must list at least 2
 plausible concerns, or explicitly state "no material red flags after
 adversarial search" with a one-sentence justification.
 
 ## Required Output Format
 
-Codex must return exactly this structure for **each** candidate idea, in
+The critic must return exactly this structure for **each** candidate idea, in
 order, then a Final Recommendation block. No prose before or after.
 
 ```markdown
 # Idea Critique
 Round: idea-formation
-Critic: Codex (xhigh reasoning)
+Critic: Claude (independent context)
 
 ## Idea 1: <one-line title>
 

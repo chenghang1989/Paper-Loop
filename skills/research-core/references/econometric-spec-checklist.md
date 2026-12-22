@@ -33,12 +33,12 @@ which lower-order terms are present and which are absorbed by which FE.
 Example (good):
 
 ```python
-# Spec: y = a + b1*Treat + b2*Post + b3*Treat*Post + firm_FE + year_FE + e
-# Marginality: Treat and Post both included explicitly. firm_FE and year_FE
-# are kept; they do NOT absorb Treat or Post because Treat varies across
-# firms only (no within-firm change) and Post varies across years only.
-# (If we add firm FE alone, Treat drops mechanically — fine, but then say so.)
-reg = smf.ols("y ~ Treat*Post + C(firm) + C(year)", data=df).fit(
+# Spec: y = b3*Treat*Post + firm_FE + year_FE + e
+# Marginality: Treat never changes within a firm, so firm_FE absorbs it.
+# Post is common to all firms in a year, so year_FE absorbs it. Neither has a
+# separate coefficient, and the b3 estimate is the DID effect.
+# (With only firm FE, Post must stay in; with only year FE, Treat must stay in.)
+reg = smf.ols("y ~ Treat:Post + C(firm) + C(year)", data=df).fit(
     cov_type="cluster", cov_kwds={"groups": df["firm"]}
 )
 ```
@@ -171,6 +171,11 @@ things.
   specifications. Instability is a finding, not a robustness "win".
 - Selective reporting of time windows or sample cuts is a red flag —
   Review C must explicitly check.
+- Compare the paper with `logs/spec-log.md`: the number of attempts, failed
+  versions, and changes in the main specification must be disclosed.
+- If `Main Specification` in `paper-spec.md` is locked, the main table must
+  match it, every required robustness check must appear, and each deviation
+  must be recorded and explained in the paper.
 
 ---
 
@@ -209,7 +214,7 @@ For each regression script generated or modified, append a block to
 ## Required Output From Review C Spec Audit
 
 Review C's `## Code And Data Audit` block must explicitly contain a
-`Specification marginality findings` subsection. If no marginality
-violations are found, that subsection must say "verified clean" and cite
+`Specification marginality` line. If no marginality
+violations are found, that line must say "verified clean" and cite
 the file:line where the interaction term is included alongside its
 lower-order terms or FE absorptions. Silence is not acceptable.

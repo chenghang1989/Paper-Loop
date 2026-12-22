@@ -13,7 +13,11 @@ Build, extend, or debug the data processing pipeline for the current paper proje
 
 - `paper-spec.md` (for variable definitions, data sources, and sample scope)
 - `PROJECT_PLAN.md` (for the Claim-To-Evidence Map, if it exists)
+- `logs/spec-log.md` and `logs/diagnosis.md`, if they exist
 - User instructions on what to build or fix
+
+For a new empirical idea, run `/quick-test` first. Build the full pipeline once
+the core relationship has been examined.
 
 ## Workflow
 
@@ -25,6 +29,11 @@ Read `paper-spec.md` sections:
 - **Identification Or Derivation Strategy** — what the analysis requires
 
 If `PROJECT_PLAN.md` exists, read the **Claim-To-Evidence Map** to identify which variables and outputs are needed.
+
+If `Main Specification` in `paper-spec.md` is `locked`, the main table must follow it exactly, and
+every required robustness check must be produced and saved, including those that weaken the result.
+Record any forced change under `Deviations` and tell the user. If it is still `exploring`, append
+every main-hypothesis regression to `logs/spec-log.md` and label outputs as preliminary.
 
 ### 2. Survey existing code
 
@@ -60,7 +69,7 @@ Generate processing scripts following these conventions:
 
 This step is mandatory for any script that fits a regression, including DID,
 event study, IV, RDD, matched panel, or factor model. Skipping it is a
-confirmed bug. Read `skills/research-core/references/econometric-spec-checklist.md`
+confirmed bug. Read `${CLAUDE_PLUGIN_ROOT}/skills/research-core/references/econometric-spec-checklist.md`
 first.
 
 **Marginality rule (most common bug)**: if the regression contains an

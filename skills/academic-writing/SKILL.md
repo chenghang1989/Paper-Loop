@@ -16,6 +16,15 @@ Use only the language mode that matches the manuscript.
 - Do not inflate novelty or certainty.
 - Do not cite papers that are not actually used in the argument.
 - Write introductions and abstracts after the core evidence is stable when possible.
+- Draft from the approved `storyline.md` when the project has one.
+- Match the strength of each claim to its evidence. Do not oversell, and do not hedge a well-supported result.
+- Use one name for each variable, sample, and concept throughout the paper.
+- Never write a citation from memory. Confirm that the paper exists and says what the sentence claims.
+
+## Section Guidance
+
+Before drafting or reviewing a section, read its entry in `references/section-guide.md`. It covers every section from
+abstract to conclusion, with a table that matches wording to evidence in English and Chinese.
 
 ## English Mode
 

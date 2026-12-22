@@ -18,11 +18,13 @@ Required sections:
 - `Data And Sample`
 - `Key Variables Or Objects`
 - `Identification Or Derivation Strategy`
+- `Main Specification` (empirical papers; frozen by `/lock-spec`)
 - `Closest Papers`
 - `Novelty Hypothesis`
 
 Rule:
 - keep this file stable once drafting begins
+- after `/lock-spec`, change the main specification only through `Deviations`
 
 ## Schema 2: `PROJECT_PLAN.md`
 
@@ -36,8 +38,10 @@ Required sections:
 ## Thesis Snapshot
 ## Literature And Positioning
 ## Claim-To-Evidence Map
+## Competing Explanations
 ## Writing Outline
 ## Round Goal
+## Data Inventory
 ## Risk Register
 ```
 
@@ -48,106 +52,63 @@ Minimum content for `Claim-To-Evidence Map`:
 
 ## Schema 3: `reviews/round-N-review-{a,b,c,d}.md`
 
-Purpose: four independent reviews of the same draft. A and B are generalists (research rigor and writing quality). C and D are specialists (econometrics/code and theory/derivation). The specialist files extend the base schema with an audit section.
+Purpose: four independent reviews by Claude agents in fresh contexts. Each agent
+file in `agents/` holds its own full format.
 
-### Common fields (all four)
+| Review | Scope | Scores it gives |
+|--------|-------|-----------------|
+| A | Question, contribution, literature | Question and contribution; Literature and novelty |
+| B | Writing, structure, claims against evidence | Writing and presentation |
+| C | Data, code, econometrics | Evidence and code |
+| D | Model, derivations, design, mechanism | Design or model |
 
-```text
-# Review {A|B|C|D}
-Round: N
-Overall Score: X/10
+Common sections: `Scores`, `What I Checked`, `Must Fix`, `Should Fix`,
+`Optional`, `Verdict`. C adds `Code And Data Audit`. D adds
+`Theory And Design Audit`.
 
-## Dimension Scores
-- Question and contribution: X/10
-- Literature and novelty: X/10
-- Design or model: X/10
-- Evidence and code: X/10
-- Writing and presentation: X/10
+Each Must Fix and Should Fix item has an ID (`A1`, `C3`), location, evidence,
+why it matters, remedy, and status (`confirmed` or `suspected`).
 
-## Must Fix
-## Should Fix
-## Optional Upgrades
-## Summary Verdict
-```
+## Schema 4: `reviews/issue-ledger.md`
 
-### Specialist extension — Review C (econometrics/code)
+Purpose: one row per issue, kept across all rounds. Never delete rows.
 
-Insert between `Dimension Scores` and `Must Fix`:
+| ID | Severity | Issue | Location | Check | Decision | Status | Evidence |
+|----|----------|-------|----------|-------|----------|--------|----------|
 
-```text
-## Code And Data Audit
-- Sample construction findings:
-- Variable definition findings:
-- Identification execution findings:
-- Standard error / inference findings:
-- Reproducibility findings (code → table):
-```
+- `ID`: round plus reviewer item, such as `R1-C3`. Merged items list both IDs
+- `Severity`: `MUST` or `SHOULD`
+- `Check`: `CONFIRMED`, `REJECTED`, or `JUDGMENT`
+- `Decision`: `FIX`, `NEW_ANALYSIS`, `SOFTEN`, `DROP`, or `-` if rejected or undecided
+- `Status`: `OPEN` -> `DONE` (writer) -> `VERIFIED` (`check-fixes`). Rejected items
+  are `REJECTED` until `check-fixes` confirms them, then `CLOSED`. `DEFERRED` is
+  for `SHOULD` items only
+- `Evidence`: where the change is, or what refutes the issue
 
-### Specialist extension — Review D (theory/derivation)
-
-Insert between `Dimension Scores` and `Must Fix`:
-
-```text
-## Theory Audit
-- Setup and assumptions:
-- Key derivations (line-by-line where needed):
-- Comparative statics / signs:
-- Theory-to-empirics mapping:
-- Literature embedding / closest benchmark model:
-```
-
-Specialist authority: Review C is authoritative on the **Evidence and code** dimension; Review D is authoritative on the **Design or model** dimension. The synthesizer counts the authoritative score 2x in the dimension-average computation.
-
-## Schema 4: `reviews/round-N-scorecard.md`
-
-Purpose: synthesis of the four reviews and the next-round action list.
-
-Required fields:
+## Schema 5: `reviews/round-N-scorecard.md`
 
 ```text
 # Round N Scorecard
 
-## Reviewer Info
-- Review A: Codex (via MCP) | or [FALLBACK: Claude self-review]
-- Review B: Gemini (via Antigravity CLI `agy`) | or [FALLBACK: Claude self-review]
-- Review C: Codex (via MCP, econometrics specialist) | or [FALLBACK: Claude self-review]
-- Review D: Codex (via MCP, theory specialist, xhigh reasoning) | or [FALLBACK: Claude self-review]
-- Synthesized by: Claude
+## Scores
+- Question and contribution (A):
+- Literature and novelty (A):
+- Evidence and code (C):
+- Design or model (D):
+- Writing and presentation (B):
 
-## Reviewer Scores
-- Review A:
-- Review B:
-- Review C:
-- Review D:
-- Consensus (mean of four):
-- Specialist consensus (mean of C, D):
-
-## Dimension Averages (specialty-weighted)
-- Question and contribution:
-- Literature and novelty:
-- Design or model:        (D counts 2x)
-- Evidence and code:      (C counts 2x)
-- Writing and presentation:
-
-## Specialist Findings
-### Code / Data (from Review C)
-### Theory / Derivation (from Review D)
-
-## Top Priorities
-## Deferred Items
-## Next Step
+## Must Fix: open
+## Verified as fixed this round
+## Rejected, with evidence
+## For the user to decide
+## Missing reviews
+## Decision
+READY | REVISE, with the reason
 ```
 
-`Next Step` should be one of:
-- `REVISE`
-- `READY`
+Scores are not averaged and do not determine the decision.
 
-Weighted dimension-average formulas:
-- `Design or model` = (A + B + C + 2·D) / 5
-- `Evidence and code` = (A + B + 2·C + D) / 5
-- All other dimensions = (A + B + C + D) / 4
-
-## Schema 5: `{Asset Root}/data-registry.md`
+## Schema 6: `{Asset Root}/data-registry.md`
 
 Purpose: lightweight index of available datasets at the shared data folder. Generated once on first scan, reused in all subsequent rounds. Keep under 4KB.
 
@@ -167,20 +128,28 @@ Rules:
 - when new computed variables are added, append one line
 - do not embed file contents; record paths only
 
-## Schema 6: `reviews/scoreboard.md`
+## Schema 7: `reviews/scoreboard.md`
 
-Purpose: short history of round outcomes.
+| Round | Question | Literature | Design | Evidence | Writing | Open Must Fix | Decision |
+|-------|----------|------------|--------|----------|---------|---------------|----------|
 
-Required table (4-reviewer schema):
+Rows in older formats stay as they are. Add the new header below them with
+`<!-- format changed at round N -->`.
 
-| Round | A | B | C | D | Consensus | Specialist | Delta | Decision |
-|-------|---|---|---|---|-----------|------------|-------|----------|
+## Schema 8: `logs/spec-log.md`
 
-Columns:
-- `A`, `B`, `C`, `D` — each reviewer's `Overall Score` for that round.
-- `Consensus` — mean of A, B, C, D, rounded to one decimal.
-- `Specialist` — mean of C and D, rounded to one decimal. Tracks whether the empirical and theoretical cores are converging independently of writing polish.
-- `Delta` — current `Consensus` minus previous round's `Consensus`.
-- `Decision` — `REVISE` or `READY`.
+Purpose: every attempt at the main empirical result, written by `spec_probe.py`
+or added by hand when another estimator is used. Never edit or delete rows.
 
-Legacy 2-reviewer rows (`| Round | Review A | Review B | Consensus | Delta | Decision |`) from earlier projects should be left untouched; bump the schema on the next new round and add a one-line comment `<!-- schema bumped to 4-reviewer at round N -->` above the new header.
+| # | Time | Phase | Change | Reason | Spec | Sample | Holdout | N | Coef | SE | p | Verdict | Regressions run |
+|---|------|-------|--------|--------|------|--------|---------|---|------|----|---|---------|-----------------|
+
+- `Phase`: `explore`, `diagnose`, or `confirm`
+- `Change`: `baseline`, `bug-fix`, `measurement`, `sample`, `specification`, `mechanism`
+- `Reason`: must hold whatever the estimate turned out to be
+
+## Schema 9: `storyline.md`
+
+One page: question, why it matters, answer, why a skeptic should believe it,
+strongest competing explanation, what we learn, what is not claimed. The user
+approves it before any prose is drafted.

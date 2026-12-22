@@ -39,7 +39,8 @@ shared/
 
 ### 4. Initialize tracking files
 
-Create `logs/worklog.md` and `reviews/scoreboard.md` with minimal headers.
+Create `logs/worklog.md`, `reviews/scoreboard.md`, and `reviews/issue-ledger.md` with the headers from
+`shared/handoff_schemas.md`. Do not create `logs/spec-log.md`: `/quick-test` writes it.
 
 ### 5. Print the next steps
 
@@ -49,5 +50,6 @@ Paper workspace initialized.
 Next steps:
 1. Fill in paper-spec.md or run /idea-formation
 2. Run /novelty-check to validate the contribution
-3. Run /write-round to start drafting
+3. Empirical paper: run /quick-test, then /diagnose and /lock-spec
+4. Run /write-round to start drafting
 ```

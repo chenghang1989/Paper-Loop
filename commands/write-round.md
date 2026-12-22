@@ -1,212 +1,174 @@
 ---
 name: write-round
-description: Execute one drafting or revision round with multi-model cross-review and a unified scorecard.
+description: Run one drafting or revision round, with four independent Claude reviewers, verified findings, and an issue ledger.
 model: opus
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch, Agent, mcp
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch, Agent
 ---
 
 # Write Round
 
-Run one complete loop: plan (if needed), draft or revise, then launch four independent review subagents in parallel, then synthesize a scorecard.
+One complete loop: plan or revise, review independently, verify the findings,
+and decide what happens next. File formats are in
+`${CLAUDE_PLUGIN_ROOT}/shared/handoff_schemas.md`.
 
-**Review Architecture (multi-agent, four specialists in parallel):**
-- **Review A** -> `review-a` subagent (Codex via MCP, generalist, focus: research rigor and contribution)
-- **Review B** -> `review-b` subagent (Gemini via Antigravity CLI `agy`, generalist, focus: writing quality and positioning)
-- **Review C** -> `review-c` subagent (Codex via MCP, specialist, focus: econometric execution and code/data correctness — authoritative on "Evidence and code")
-- **Review D** -> `review-d` subagent (Codex via MCP with `xhigh` reasoning, specialist, focus: theoretical derivations and theory-to-empirics mapping — authoritative on "Design or model")
-- **Synthesis** -> Claude merges all four external reviews into a scorecard with specialty-weighted dimension averages.
+| Agent | Scope | Scores |
+|---|---|---|
+| `review-a` | Question, contribution, literature | Question and contribution; Literature and novelty |
+| `review-b` | Writing, structure, claims against evidence | Writing and presentation |
+| `review-c` | Data, code, econometrics | Evidence and code |
+| `review-d` | Model, derivations, design, mechanism | Design or model |
+| `check-fixes` | Fixes claimed since the last round (round 2 on) | none |
+
+All run on Claude in fresh contexts. The writer and the reviewers are therefore
+the same model and can share blind spots. Independence comes from what each one
+sees and from checking evidence, so do not shortcut either.
 
 ## Step 1: Determine the round
 
-- Read `reviews/scoreboard.md`.
-- If there is no completed row, this is Round 1.
-- Otherwise increment from the latest round.
+Read `reviews/scoreboard.md`. With no completed row, this is Round 1. Otherwise
+add one to the latest round.
 
-## Step 2: Read only the files needed
+## Step 2: Read only what is needed
 
-Always read:
+Always: `paper-spec.md`, and `PROJECT_PLAN.md` and `storyline.md` if they exist.
 
-- `paper-spec.md`
-- `PROJECT_PLAN.md` if it exists
+From Round 2: `reviews/issue-ledger.md`, the latest scorecard, and the sections,
+code, and outputs tied to open issues.
 
-For Round 2+ also read:
+For an empirical paper, check `Main Specification` in `paper-spec.md`. If it is
+still `exploring`, tell the user and recommend `/quick-test`, `/diagnose`, and
+`/lock-spec` first. If they want a draft anyway, mark the results as preliminary.
+The round cannot end in `READY` while the specification is unlocked.
 
-- `reviews/round-{N-1}-scorecard.md`
-- only the manuscript sections, code files, and outputs tied to the unresolved priorities
+## Step 3: Plan and agree on the story (Round 1)
 
-## Step 3: Plan or revise
+If `paper-spec.md` sets an `Asset Root`, read its `data-registry.md`. If there is
+none, scan the folder once and create it.
 
-### If Round 1 and no `PROJECT_PLAN.md` exists
-
-**Data discovery:** If `paper-spec.md` has an `Asset Root` field, read `{Asset Root}/data-registry.md`. If the registry does not exist, scan the data folder once (cap to 20 entries per category) and create it. Never scan the folder again in later rounds.
-
-Create `PROJECT_PLAN.md` with:
+Create `PROJECT_PLAN.md` if it is missing:
 
 ```markdown
 # Project Plan: {title}
 
 ## Thesis Snapshot
-- Core question:
-- Main claim:
-- Venue and language:
-
 ## Literature And Positioning
-- Closest papers:
-- Main gap:
-
 ## Claim-To-Evidence Map
 | Claim | Evidence Needed | Output File | Code / Data Source | Success Criterion |
-
+## Competing Explanations
+| Explanation | What it predicts differently | Test | Result |
 ## Writing Outline
-- section order
-- what each section must prove
-
 ## Round Goal
-- what Round 1 must finish
-- what can wait
-
 ## Data Inventory
 | Dataset | Available? | Source / Path | Key Variables | Notes |
-
 ## Risk Register
-- novelty, identification, data, writing risks
 ```
 
-Then build the working draft in `latex/main.tex` or `latex/mainCN.tex`, write code in `code/` to generate key evidence, save outputs to `output/`, and use `academic-writing` in the manuscript language.
+List the two or three strongest competing explanations, each with a prediction
+that separates it from the paper's mechanism.
 
-### If Round 2+
-
-- Address every unresolved must-fix item first.
-- Then address should-fix items.
-- If the same blocker appears in two consecutive scorecards, update `PROJECT_PLAN.md` before adding more manuscript text.
-
-## Step 4: Launch Reviews A, B, C, D in parallel
-
-**Important:** Launch all four review subagents simultaneously using the Agent tool, in a single message with four `Agent` tool uses. Do NOT run them sequentially — that defeats the parallel-cross-review design and wastes wall time.
-
-In a single message, invoke all four:
-
-1. **Agent `review-a`** (generalist, research rigor): reads the manuscript, calls Codex via MCP, writes `reviews/round-N-review-a.md`.
-2. **Agent `review-b`** (generalist, writing quality): reads the manuscript, calls Gemini via Antigravity CLI (`agy`), writes `reviews/round-N-review-b.md`.
-3. **Agent `review-c`** (specialist, econometrics/code): reads the manuscript + `code/` + `output/`, calls Codex via MCP with workspace-write to reproduce headline numbers if needed, writes `reviews/round-N-review-c.md`.
-4. **Agent `review-d`** (specialist, theory/derivation): reads the model section + any proof appendix, calls Codex via MCP with `xhigh` reasoning (can spin up a sympy script for symbolic verification), writes `reviews/round-N-review-d.md`.
-
-Wait for all four agents to complete before proceeding to Step 5.
-
-Example invocation pattern (single message, four parallel tool uses):
-```
-Agent({
-  description: "Review A for round N",
-  subagent_type: "review-a",
-  prompt: "Run Review A for Round N of the paper in [cwd]. Read paper-spec.md and the manuscript, then use Codex MCP to generate the review. Write the result to reviews/round-N-review-a.md."
-})
-
-Agent({
-  description: "Review B for round N",
-  subagent_type: "review-b",
-  prompt: "Run Review B for Round N of the paper in [cwd]. Read paper-spec.md and the manuscript, then use Antigravity CLI (`agy`) to generate the review. Write the result to reviews/round-N-review-b.md."
-})
-
-Agent({
-  description: "Review C for round N",
-  subagent_type: "review-c",
-  prompt: "Run Review C for Round N of the paper in [cwd]. Audit the empirical execution: open code/ and output/, verify headline tables, flag identification or inference issues. Use Codex MCP with workspace-write sandbox. Write the result to reviews/round-N-review-c.md."
-})
-
-Agent({
-  description: "Review D for round N",
-  subagent_type: "review-d",
-  prompt: "Run Review D for Round N of the paper in [cwd]. Stress-test the theoretical content: setup, derivations, comparative statics, theory-to-empirics mapping. Use Codex MCP with workspace-write sandbox (run sympy if needed). Write the result to reviews/round-N-review-d.md."
-})
-```
-
-If `paper-spec.md` lists `Paper Type: Empirical` and there is no model section yet, still launch Review D — it will scope itself down to "implied mechanism vs empirical specification" (see `agents/review-d.md`). Do not skip it.
-
-## Step 5: Synthesize the round
-
-Read all four review files — `reviews/round-N-review-a.md`, `reviews/round-N-review-b.md`, `reviews/round-N-review-c.md`, `reviews/round-N-review-d.md` — then create `reviews/round-N-scorecard.md`.
-
-### Dimension-weight rule
-
-Each reviewer scores all 5 dimensions, but a specialist's score on their authority dimension counts double when computing the dimension average:
-
-| Dimension                  | A weight | B weight | C weight | D weight |
-|----------------------------|---------:|---------:|---------:|---------:|
-| Question and contribution  |        1 |        1 |        1 |        1 |
-| Literature and novelty     |        1 |        1 |        1 |        1 |
-| Design or model            |        1 |        1 |        1 |    **2** |
-| Evidence and code          |        1 |        1 |    **2** |        1 |
-| Writing and presentation   |        1 |        1 |        1 |        1 |
-
-So `Design or model` average = (A + B + C + 2D) / 5, and `Evidence and code` average = (A + B + 2C + D) / 5. Other dimensions are simple means of the four scores.
-
-### Overall scores
-
-- `Consensus` = arithmetic mean of the four `Overall Score` values, rounded to one decimal.
-- `Specialist consensus` = mean of C and D overall scores (separately reported; flags when specialists are much harsher than generalists).
-
-### Scorecard template
+Then write `storyline.md`, one page at most, in the manuscript language:
 
 ```markdown
-# Round N Scorecard
-
-## Reviewer Info
-- Review A: Codex (via MCP) | or [FALLBACK: Claude self-review]
-- Review B: Gemini (via Antigravity CLI `agy`) | or [FALLBACK: Claude self-review]
-- Review C: Codex (via MCP, econometrics specialist) | or [FALLBACK: Claude self-review]
-- Review D: Codex (via MCP, theory specialist, xhigh reasoning) | or [FALLBACK: Claude self-review]
-- Synthesized by: Claude
-
-## Reviewer Scores
-- Review A:
-- Review B:
-- Review C:
-- Review D:
-- Consensus (mean of four):
-- Specialist consensus (mean of C, D):
-
-## Dimension Averages (specialty-weighted)
-- Question and contribution:
-- Literature and novelty:
-- Design or model:           (weighted: D counts 2x)
-- Evidence and code:         (weighted: C counts 2x)
-- Writing and presentation:
-
-## Specialist Findings
-### Code / Data (from Review C)
-- (top 1-3 confirmed bugs or empirical-execution issues)
-### Theory / Derivation (from Review D)
-- (top 1-3 derivation errors or theory-to-empirics mapping issues)
-
-## Top Priorities
-(must-fix items ranked by severity; specialist must-fixes get priority when they touch their authority dimension)
-
-## Deferred Items
-## Next Step
+# Storyline
+- Question:
+- Why it matters:
+- Answer, with the main number or result:
+- Why a skeptic should believe it:
+- Strongest competing explanation, and what rules it out:
+- What we learn that we did not know:
+- What the paper does not claim:
 ```
 
-`Next Step` must be: `REVISE` or `READY`.
+**Show it to the user and wait for approval before drafting prose.** If later
+evidence changes the story, update this page and ask again.
 
-### Conflict resolution
+## Step 4: Draft or revise
 
-- **Specialist vs generalist on the specialist's dimension**: trust the specialist. If C says the clustering is wrong and A says it's fine, the must-fix is "fix clustering".
-- **Specialist vs generalist outside the specialist's dimension**: treat as equal weight; defer to the simpler/safer suggestion.
-- **A vs B**: prioritize factual objections; for presentation disagreements, choose the simpler structure.
-- **C vs D**: rare — they cover different domains. If they overlap (e.g. theory-to-empirics mapping), require both to sign off before declaring the issue resolved.
+Use the `academic-writing` skill in the manuscript language. Build the draft in
+`latex/main.tex` or `latex/mainCN.tex`, code in `code/`, and results in `output/`.
 
-## Step 6: Update the scoreboard
+From Round 2, work through the ledger: open Must Fix items, then Should Fix. For
+each item record one decision:
 
-Append one row to `reviews/scoreboard.md`. New format (four reviewers):
+- `FIX`: correct the problem
+- `NEW_ANALYSIS`: run something new, then report whatever it shows
+- `SOFTEN`: weaken the claim, only if the evidence cannot support it
+- `DROP`: remove the claim
 
-| Round | A | B | C | D | Consensus | Specialist | Delta | Decision |
+Prefer `FIX` or `NEW_ANALYSIS` to `SOFTEN`. If the headline claim would have to be
+softened or dropped, ask the user first. Set finished items to `DONE` and record
+where the change is. Only `check-fixes` can turn `DONE` into `VERIFIED`.
 
-- `A`, `B`, `C`, `D` — each reviewer's overall score.
-- `Specialist` — mean of C and D.
-- `Delta` — `Consensus` minus previous round's `Consensus`.
-- `Decision` — `REVISE` or `READY`.
+If an item has stayed open for two rounds, revise `PROJECT_PLAN.md` before adding
+more text.
 
-If the file already exists with the legacy 2-reviewer schema (`| Round | Review A | Review B | Consensus | Delta | Decision |`), leave the historical rows untouched and start using the new schema from this round onward. Add a one-line note `<!-- schema bumped to 4-reviewer at round N -->` above the new header.
+## Step 5: Review in parallel
 
-## Step 7: Update the worklog
+Launch the reviewers in one message so that they run at the same time, plus
+`check-fixes` from Round 2. When installed as a plugin the names carry a prefix,
+for example `paper-loop:review-a`.
 
-Append a short note to `logs/worklog.md`: round number, files changed, strongest improvement, main remaining blocker.
+Give each reviewer only this prompt, with the values filled in:
+
+```text
+Run Review {A|B|C|D} for round {N} of the paper in {project path}.
+The plugin files are in ${CLAUDE_PLUGIN_ROOT}.
+```
+
+Do not add a summary, past scores, known problems, what changed, or what you
+hope to hear. Do not use forked agents: they inherit this conversation.
+
+If a review is missing or malformed, rerun that agent once. If it fails again,
+record the review as missing. Never write a replacement yourself. A round with a
+missing review cannot end in `READY`.
+
+## Step 6: Verify the findings
+
+You wrote the draft, so you are not a neutral judge of the criticism.
+
+For every Must Fix item, open the cited location and record in the ledger:
+
+- `CONFIRMED`: the evidence is there
+- `REJECTED`: the item is factually wrong. Quote the text, code, or output that
+  refutes it. Disagreement is not enough, and `check-fixes` will review it
+- `JUDGMENT`: it turns on opinion, not fact. It stays open and goes to the user
+
+Merge duplicates and keep both IDs. Two reviewers who agree independently raise
+the priority. Where reviewers conflict, evidence decides; if there is none on
+either side, mark it `JUDGMENT`.
+
+Apply the `check-fixes` table: `VERIFIED` closes an item, while `NOT_FIXED` and
+`REJECTION_FAILS` reopen it.
+
+In Round 1 there is no `check-fixes`, so list any rejected items for the user.
+
+## Step 7: Write the scorecard and scoreboard
+
+Create `reviews/round-N-scorecard.md` and append one row to
+`reviews/scoreboard.md`:
+
+| Round | Question | Literature | Design | Evidence | Writing | Open Must Fix | Decision |
+
+Scores come straight from the reviewer responsible for that dimension. Do not
+average them. They are noisy between rounds, so use them to see where the paper
+is weakest, never to decide whether it is finished.
+
+`Decision` is `READY` only when all of these hold:
+
+- all four reviews exist
+- no Must Fix item is open, and every fix is `VERIFIED`
+- no rejected Must Fix item is waiting for `check-fixes`
+- for an empirical paper, the main specification is locked and Review C
+  reproduced the headline result, or the user accepted the stated reason it could not
+
+Otherwise it is `REVISE`. If fixes were made after the last review, another round
+is needed to verify them.
+
+If `scoreboard.md` uses an older format, leave its rows alone and add the new
+header below them with `<!-- format changed at round N -->`.
+
+## Step 8: Log and report
+
+Add a short entry to `logs/worklog.md`. Then tell the user what improved, what is
+still open, which findings were rejected and why, and which decisions are theirs.
+When the decision is `READY`, recommend `/final-check`.

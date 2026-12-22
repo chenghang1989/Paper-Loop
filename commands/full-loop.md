@@ -1,65 +1,51 @@
 ---
 name: full-loop
-description: Run several write-review rounds in sequence until the draft is stable.
+description: Run several write-review rounds in sequence until no verified blocker remains or progress stalls.
 model: opus
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch, Agent, mcp
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch, Agent
 ---
 
 # Full Loop
 
-Orchestrator for multi-round writing. Use when the user wants a sustained push.
+Run `/write-round` repeatedly, following
+`${CLAUDE_PLUGIN_ROOT}/commands/write-round.md` in full each time.
 
-## Pre-check
+## Before starting
 
-Read:
+Read `paper-spec.md`, and `PROJECT_PLAN.md`, `reviews/scoreboard.md`, and
+`reviews/issue-ledger.md` if they exist. For an empirical paper, the main
+specification should be locked. If it is not, recommend `/quick-test`,
+`/diagnose`, and `/lock-spec` before looping.
 
-- `paper-spec.md`
-- `PROJECT_PLAN.md` if it exists
-- `reviews/scoreboard.md` if it exists
+## Between rounds
 
-## Context Discipline
+Confirm that the scorecard, scoreboard row, and ledger were saved. Start the next
+round from those files, `paper-spec.md`, `PROJECT_PLAN.md`, and `storyline.md`.
+Do not reread old reviews or older scorecards.
 
-Each `/write-round` now consumes substantially more context than the legacy 2-reviewer flow: it reads the manuscript, code, and **four** reviews (A, B, C, D) before synthesizing the scorecard. Each reviewer subagent runs in its own context window, so the orchestrator only ever holds the four review *outputs* — not the four reviewers' working contexts. Still, treat context budget carefully:
+## When to stop
 
-1. **After each round completes and the scorecard is saved:**
-   - Verify the scorecard was written correctly to `reviews/round-N-scorecard.md`
-   - Verify the scoreboard row was appended to `reviews/scoreboard.md`
-   - Run `/compact` to reclaim context space
+Run at most 4 rounds. Stop earlier when:
 
-2. **At the start of the next round, re-read only:**
-   - `paper-spec.md`
-   - `PROJECT_PLAN.md`
-   - latest `reviews/round-N-scorecard.md`
-   - Do NOT re-read older scorecards, old reviews, or the full worklog
+- **READY**: the latest round meets every condition in `/write-round` Step 7
+- **STALLED**: the same Must Fix item is open for two rounds, or the number of
+  open Must Fix items has not fallen for two rounds. Revise `PROJECT_PLAN.md`
+- **NEEDS_USER**: the story needs approval, the headline claim would change, the
+  locked specification would change, or an open item is a matter of judgment
 
-3. **If context usage exceeds ~60% mid-round:**
-   - Finish the current step (do not leave artifacts half-written)
-   - Compact before proceeding to the review step
+Never stop, or continue, because of a score.
 
-4. **Stop early on specialist convergence:** if the last two rounds both show `Specialist consensus >= 8.0` *and* zero must-fixes from C/D, the empirical and theoretical cores are stable. Further rounds tend to drift into prose polishing — switch to manual editing.
+## Report
 
-## Execution
-
-Run up to 4 rounds of `/write-round`.
-
-Stop early if:
-
-- consensus score >= 8.0 and no unresolved must-fix items
-- the latest scorecard says `READY`
-- consensus score has stagnated for 2 rounds (delta <= 0.2 for 2 consecutive rounds — stop and revise `PROJECT_PLAN.md` instead of looping)
-
-## Output
-
-Leave round artifacts in `reviews/` and print a short summary:
-
-```
-Full loop complete.
+```text
+Full loop: READY | REVISE | STALLED | NEEDS_USER
 Rounds completed: N
-Score progression (consensus): [R1: X.X] -> [R2: X.X] -> ...
-Specialist progression (mean of C, D): [R1: X.X] -> [R2: X.X] -> ...
-Status: READY | REVISE | STAGNATED
-Remaining blockers (split by reviewer type):
-  - Generalist (A, B):
-  - Econometrics (C):
-  - Theory (D):
+Open Must Fix by round: R1 x -> R2 y -> ...
+Weakest dimension now:
+Claims softened or dropped:
+Remaining blockers, by reviewer:
+Decisions for you:
 ```
+
+List every softened or dropped claim. Several rounds of small retreats can empty
+a paper of its point without any single edit looking wrong.

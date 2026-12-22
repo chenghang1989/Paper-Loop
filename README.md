@@ -270,7 +270,45 @@ docs/                设计说明和比较文档
 diagnostics/         诊断脚本与样例材料
 ```
 
-仓库中也保留了部分旧版 Claude 工作流资产，例如 `commands/`、`agents/`、`skills/` 和 `templates/CLAUDE.md`。当前 Codex 安装脚本默认打包的是 `.codex-plugin` 与 `codex/`。
+Codex 安装脚本只打包 `.codex-plugin` 与 `codex/`。`.claude-plugin/`、`commands/`、`agents/`、`skills/`、`shared/`、`hooks/` 和 `templates/` 属于下面的 Claude Code 版本。两个版本分别维护，功能不完全相同。
+
+## Claude Code 版本
+
+Claude Code 版本（5.0）全部使用 Claude，不调用 Codex 或 Gemini。
+
+### 流程
+
+```text
+/init-paper → /idea-formation → /novelty-check
+  → 实证论文：/quick-test ⇄ /diagnose → /lock-spec → /data-pipeline
+  → /write-round 或 /full-loop → /final-check
+```
+
+| 命令 | 作用 |
+|---|---|
+| `/quick-test` | 跑一个最简回归，判断核心关系是否存在，并记录这次尝试 |
+| `/diagnose` | 结果不显著、符号相反或量级异常时，按数据、度量、变异、功效、设定、机制的顺序查原因 |
+| `/lock-spec` | 探索结束后锁定主设定，并如实披露尝试过程 |
+| `/write-round` | 起草或修改一轮，由四个独立的 Claude 审稿人审阅，并核实每条意见 |
+| `/final-check` | 核对数字、全文一致性、引用和结论强度 |
+
+探索阶段可以反复调整，但每次尝试都会写入 `logs/spec-log.md`，而且改动理由不能是“这样更显著”。
+
+`/quick-test` 和 `/diagnose` 需要 Python 3，以及 `numpy`、`pandas`、`scipy`。
+
+### 安装
+
+命令和审稿人会读取插件目录中的文件，所以请作为插件安装，不要逐个复制文件。在仓库根目录运行：
+
+```bash
+claude plugin marketplace add "$PWD"
+```
+
+```bash
+claude plugin install paper-loop@paper-loop-local
+```
+
+如果以前手动复制过文件到 `~/.claude/`，请先备份并移走旧的同名命令、审稿人和 skill，否则新旧版本会同时出现。
 
 ## 注意事项
 

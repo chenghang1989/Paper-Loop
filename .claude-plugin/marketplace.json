@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "paper-loop",
-      "description": "Lean academic research workflow for economics and finance: idea formation, literature check, project planning, model derivation, drafting, four-reviewer multi-agent review (generalists + econometrics + theory specialists), scoring, and PDF compilation.",
-      "version": "4.0.0",
+      "description": "Research workflow for economics and finance: idea formation, literature check, quick empirical tests, diagnosis of weak results, specification locking, drafting with four independent Claude reviewers, verified issue tracking, and final checks.",
+      "version": "5.0.0",
       "source": "./",
       "author": {
         "name": "Chenghang"

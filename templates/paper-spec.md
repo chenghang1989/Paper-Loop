@@ -59,6 +59,32 @@
 
 
 
+## Main Specification
+
+(Empirical papers only. Explore with `/quick-test` and `/diagnose`, then freeze with `/lock-spec`.)
+
+- Status: exploring
+- Locked on:
+- Attempts and regressions before locking:
+- Sample:
+- Dependent variable:
+- Key regressor:
+- Controls (complete list):
+- Fixed effects:
+- Standard errors:
+- Estimator:
+- Expected sign:
+- Smallest meaningful effect:
+- Holdout:
+- Required robustness checks:
+- Planned heterogeneity (with predicted direction):
+- Disclosure sentence:
+
+### Deviations
+
+| Date | Change after locking | Reason | Effect on the main estimate |
+|------|----------------------|--------|-----------------------------|
+
 ## Closest Papers
 
 1.
